@@ -26,7 +26,8 @@
   (function () { var t; try { t = localStorage.getItem('sh_theme'); } catch (e) {}
     document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); })();
 </script>
-<script src="https://vaitkevix.cloud/sh/ui/sh-i18n.js?v=1"></script>
+<script>try{localStorage.setItem('sh_lang','lv')}catch(e){}/* tikai latviešu (2026-12-08) */</script>
+<script src="https://vaitkevix.cloud/sh/ui/sh-i18n.js?v=2"></script>
 <script src="config.js?v=3"></script>
 <style>
 :root{--r-base:14px;--r-xs:calc(var(--r-base)*.5);--r-sm:calc(var(--r-base)*.72);--r-md:var(--r-base);--r-lg:calc(var(--r-base)*1.43);--r-xl:calc(var(--r-base)*2);--r-pill:999px}/*SH rādiusi: maini --r-base*/
