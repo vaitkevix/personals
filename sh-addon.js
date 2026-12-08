@@ -1,6 +1,6 @@
 /* SH | kopējās funkcijas visiem servisiem (kā Aizvietošanā): ieeja ar PIN, izvēlne, pamācība soli pa solim.
  * Konfigurācija: window.SHX = { app, title, sub, api, tours:{kind:[{sel,title,text,tab?}]}, onUser(u), onOut(), tabsFor(kind) }
- * © VAITKEVIX, SIA */
+ * © VAITKEVIX */
 (function () {
   const C = window.SHX || {};
   const K = 'shx_' + C.app + '_';
@@ -74,35 +74,38 @@
   let U = null; try { U = JSON.parse(ls.get('user') || 'null'); } catch (e) {}
   const SHX = window.SHXR = { user: () => U, startTour: (k) => startTour(k), logout: () => logout(), showMenu: (c) => showMenu(c), maybeTour: () => maybeTour(), a2hs: () => C.a2hs && C.a2hs() };
 
+  /* Valodas: [lv, ru, en] masīvs vai teksts (window.SHI no ui/sh-i18n.js) */
+  const LGI = () => { const l = window.SHI ? SHI.get() : 'lv'; return l === 'ru' ? 1 : l === 'en' ? 2 : 0; }, PK = (v) => Array.isArray(v) ? (v[LGI()] || v[0]) : v, L3 = (lv, ru, en) => PK([lv, ru, en]);
+
   function gate() {
     if ($('shxGate')) return;
     const host = C.gateIn && document.querySelector(C.gateIn);
     const g = document.createElement('div'); g.className = host ? 'shx-gate shx-gate-in' : 'shx-gate'; g.id = 'shxGate';
     g.innerHTML = `<form class="shx-card" id="shxCard" autocomplete="on">
       <img src="${esc(C.icon || 'icon.png')}" alt="">
-      <h2>${esc(C.title)}</h2><p class="sub">${esc(C.sub || 'Ievadiet savu PIN kodu')}</p>
+      <h2>${esc(PK(C.title))}</h2><p class="sub">${esc(PK(C.sub) || L3('Ievadiet savu PIN kodu', 'Введите свой PIN-код', 'Enter your PIN'))}</p>
       <input type="password" id="shxPin" name="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="PIN" required>
-      <label><input type="checkbox" id="shxRem" checked> Atcerēties mani šajā ierīcē</label>
-      <button type="submit" id="shxBtn">Ienākt</button>
-      <p class="hint">${esc(C.hint || '')}</p>
-      <p class="copy">© VAITKEVIX, SIA</p></form>`;
+      <label><input type="checkbox" id="shxRem" checked> ${L3('Atcerēties mani šajā ierīcē', 'Запомнить меня на этом устройстве', 'Remember me on this device')}</label>
+      <button type="submit" id="shxBtn">${L3('Ienākt', 'Войти', 'Sign in')}</button>
+      <p class="hint">${esc(PK(C.hint) || '')}</p>
+      <p class="copy">© VAITKEVIX</p></form>`;
     if (host) { host.classList.add('shx-locked'); host.prepend(g); } else document.body.appendChild(g);
     if (!host) setTimeout(() => $('shxPin').focus(), 200);
     $('shxCard').onsubmit = async (e) => {
       e.preventDefault();
       const pin = $('shxPin').value.trim(); if (!pin) return;
-      const b = $('shxBtn'); b.disabled = true; b.textContent = 'Pārbauda…';
+      const b = $('shxBtn'); b.disabled = true; b.textContent = L3('Pārbauda…', 'Проверка…', 'Checking…');
       try {
         const r = await fetch(C.api + '/who', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin, app: C.app }) }).then(r => r.json());
-        if (!r.ok) throw new Error(r.error || 'Nepareizs PIN');
+        if (!r.ok) throw new Error(r.error || L3('Nepareizs PIN', 'Неверный PIN', 'Wrong PIN'));
         U = r.user; if (r.carrierPin) U.carrierPin = r.carrierPin;
         if ($('shxRem').checked) ls.set('user', JSON.stringify(U)); else try { sessionStorage.setItem(K + 'user', JSON.stringify(U)); } catch (e) {}
-        if (C.gateIn && U.kind !== 'pieteicejs' && U.kind !== 'admin') { U = null; ls.del('user'); throw new Error('Šis PIN nav pieteicēja PIN'); }
+        if (C.gateIn && U.kind !== 'pieteicejs' && U.kind !== 'admin') { U = null; ls.del('user'); throw new Error(L3('Šis PIN nav pieteicēja PIN', 'Этот PIN не для подачи заявок', 'This PIN is not a requester PIN')); }
       } catch (err) {
-        b.disabled = false; b.textContent = 'Ienākt';
+        b.disabled = false; b.textContent = L3('Ienākt', 'Войти', 'Sign in');
         const c = $('shxCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
         $('shxPin').value = ''; $('shxPin').focus();
-        if (window.toast) toast(/fetch|network/i.test(err.message) ? 'Nav interneta' : err.message, 'err');
+        if (window.toast) toast(/fetch|network/i.test(err.message) ? L3('Nav interneta', 'Нет интернета', 'No internet') : err.message, 'err');
         return;
       }
       g.remove(); unlockHost(); apply(true);
@@ -133,9 +136,9 @@
     const old = container.querySelector('.shx-mbox'); if (old) old.remove();
     const box = document.createElement('div'); box.className = 'shx-mbox';
     box.innerHTML = `${U ? `<div class="shx-who"><div>${esc(U.name)}<small>${esc(U.kindLabel || '')}</small></div></div>` : ''}
-      <div class="shx-menu"><button type="button" data-x="tour">${IC.tour} Pamācība — soli pa solim</button>
-      ${C.a2hs ? `<button type="button" data-x="a2hs">${IC.home} Pievienot sākuma ekrānam</button>` : ''}
-      ${U || (C.loggedIn && C.loggedIn()) ? `<button type="button" class="red" data-x="out">${IC.out} Iziet</button>` : ''}</div>`;
+      <div class="shx-menu"><button type="button" data-x="tour">${IC.tour} ${L3('Pamācība — soli pa solim', 'Инструкция — шаг за шагом', 'Guide — step by step')}</button>
+      ${C.a2hs ? `<button type="button" data-x="a2hs">${IC.home} ${L3('Pievienot sākuma ekrānam', 'Добавить на главный экран', 'Add to home screen')}</button>` : ''}
+      ${U || (C.loggedIn && C.loggedIn()) ? `<button type="button" class="red" data-x="out">${IC.out} ${L3('Iziet', 'Выйти', 'Sign out')}</button>` : ''}</div>`;
     container.prepend(box);
     box.addEventListener('click', (e) => {
       const x = e.target.closest('[data-x]'); if (!x) return;
@@ -150,14 +153,14 @@
   /* Pašu izvēlne ar „?” pogu (servisiem, kuriem tādas nav) */
   function ownMenu() {
     const wrap = C.ownMenu && document.querySelector(C.ownMenu); if (!wrap || wrap.querySelector('.shx-help')) return;
-    const b = document.createElement('button'); b.type = 'button'; b.className = (C.btnClass || 'icon-btn') + ' shx-help'; b.title = 'Izvēlne un pamācība'; b.setAttribute('aria-label', 'Izvēlne');
+    const b = document.createElement('button'); b.type = 'button'; b.className = (C.btnClass || 'icon-btn') + ' shx-help'; b.title = L3('Izvēlne un pamācība', 'Меню и инструкция', 'Menu and guide'); b.setAttribute('aria-label', L3('Izvēlne', 'Меню', 'Menu'));
     b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/></svg>';
     b.onclick = openSheet; wrap.prepend(b);
   }
   function openSheet() {
     closeSheet();
     const sh = document.createElement('div'); sh.className = 'shx-sheet'; sh.id = 'shxSheet';
-    sh.innerHTML = '<div class="box" role="dialog" aria-modal="true"><div class="hd"><h3>Izvēlne</h3><button type="button" class="shx-x" aria-label="Aizvērt">×</button></div><div class="bd"></div><p class="copy">© VAITKEVIX, SIA</p></div>';
+    sh.innerHTML = '<div class="box" role="dialog" aria-modal="true"><div class="hd"><h3>' + L3('Izvēlne', 'Меню', 'Menu') + '</h3><button type="button" class="shx-x" aria-label="' + L3('Aizvērt', 'Закрыть', 'Close') + '">×</button></div><div class="bd"></div><p class="copy">© VAITKEVIX</p></div>';
     sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('.shx-x')) closeSheet(); });
     document.body.appendChild(sh); showMenu(sh.querySelector('.bd'));
   }
@@ -169,13 +172,13 @@
   let BIP = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); BIP = e; });
   function a2hsBuiltin() {
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return window.toast ? toast('Lietotne jau ir sākuma ekrānā', 'ok') : 0;
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return window.toast ? toast(L3('Lietotne jau ir sākuma ekrānā', 'Приложение уже на главном экране', 'The app is already on the home screen'), 'ok') : 0;
     if (BIP) { BIP.prompt(); BIP = null; return; }
     closeSheet();
     const sh = document.createElement('div'); sh.className = 'shx-sheet'; sh.id = 'shxSheet';
-    sh.innerHTML = '<div class="box"><div class="hd"><h3>Pievienot sākuma ekrānam</h3><button type="button" class="shx-x" aria-label="Aizvērt">×</button></div><ol style="margin:0 0 12px;padding-left:20px;line-height:1.6;font-weight:600">' +
-      (ios ? '<li>Atveriet lapu <b>Safari</b>.</li><li>Spiediet <b>Kopīgot</b> (kvadrāts ar bultu).</li><li>Izvēlieties <b>Pievienot sākuma ekrānam</b> → <b>Pievienot</b>.</li>'
-           : '<li>Atveriet pārlūka izvēlni <b>⋮</b>.</li><li>Izvēlieties <b>Pievienot sākuma ekrānam</b> vai <b>Instalēt lietotni</b>.</li>') + '</ol><p class="copy">© VAITKEVIX, SIA</p></div>';
+    sh.innerHTML = '<div class="box"><div class="hd"><h3>' + L3('Pievienot sākuma ekrānam', 'Добавить на главный экран', 'Add to home screen') + '</h3><button type="button" class="shx-x" aria-label="' + L3('Aizvērt', 'Закрыть', 'Close') + '">×</button></div><ol style="margin:0 0 12px;padding-left:20px;line-height:1.6;font-weight:600">' +
+      (ios ? L3('<li>Atveriet lapu <b>Safari</b>.</li><li>Spiediet <b>Kopīgot</b> (kvadrāts ar bultu).</li><li>Izvēlieties <b>Pievienot sākuma ekrānam</b> → <b>Pievienot</b>.</li>', '<li>Откройте страницу в <b>Safari</b>.</li><li>Нажмите <b>Поделиться</b> (квадрат со стрелкой).</li><li>Выберите <b>На экран «Домой»</b> → <b>Добавить</b>.</li>', '<li>Open the page in <b>Safari</b>.</li><li>Tap <b>Share</b> (square with an arrow).</li><li>Choose <b>Add to Home Screen</b> → <b>Add</b>.</li>')
+           : L3('<li>Atveriet pārlūka izvēlni <b>⋮</b>.</li><li>Izvēlieties <b>Pievienot sākuma ekrānam</b> vai <b>Instalēt lietotni</b>.</li>', '<li>Откройте меню браузера <b>⋮</b>.</li><li>Выберите <b>Добавить на главный экран</b> или <b>Установить приложение</b>.</li>', '<li>Open the browser menu <b>⋮</b>.</li><li>Choose <b>Add to Home screen</b> or <b>Install app</b>.</li>')) + '</ol><p class="copy">© VAITKEVIX</p></div>';
     sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('.shx-x')) closeSheet(); });
     document.body.appendChild(sh);
   }
@@ -226,11 +229,11 @@
     if (el) { el.scrollIntoView({ block: 'center', behavior: 'auto' }); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }   // bez gludās ritināšanas — pozīcija jānolasa pēc ritināšanas
     const n = T.steps.length, last = i === n - 1;
     tip.innerHTML = `<div class="tour-dots">${T.steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-      <h4>${esc(s.title)}</h4><p>${esc(s.text)}</p>
-      <div class="tbtns">${last ? '' : '<button class="skip" data-tx>Izlaist</button>'}
-        ${i > 0 ? '<button class="b" data-tp>Atpakaļ</button>' : ''}
-        <button class="b p" data-tn style="${last ? 'margin-left:auto' : ''}">${last ? 'Sākt darbu' : 'Tālāk'}</button></div>
-      ${last ? '<p class="copy">© VAITKEVIX, SIA</p>' : ''}`;
+      <h4>${esc(PK(s.title))}</h4><p>${esc(PK(s.text))}</p>
+      <div class="tbtns">${last ? '' : '<button class="skip" data-tx>' + L3('Izlaist', 'Пропустить', 'Skip') + '</button>'}
+        ${i > 0 ? '<button class="b" data-tp>' + L3('Atpakaļ', 'Назад', 'Back') + '</button>' : ''}
+        <button class="b p" data-tn style="${last ? 'margin-left:auto' : ''}">${last ? L3('Sākt darbu', 'Начать работу', 'Start working') : L3('Tālāk', 'Дальше', 'Next')}</button></div>
+      ${last ? '<p class="copy">© VAITKEVIX</p>' : ''}`;
     const W = innerWidth, H = innerHeight, tw = tip.offsetWidth, th = tip.offsetHeight;
     if (!el) { hole.classList.add('none'); tip.style.left = (W - tw) / 2 + 'px'; tip.style.top = Math.max(12, (H - th) / 2) + 'px'; return; }
     hole.classList.remove('none');
