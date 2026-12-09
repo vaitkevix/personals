@@ -237,7 +237,7 @@
     const W = innerWidth, H = innerHeight, tw = tip.offsetWidth, th = tip.offsetHeight;
     if (!el) { hole.classList.add('none'); tip.style.left = (W - tw) / 2 + 'px'; tip.style.top = Math.max(12, (H - th) / 2) + 'px'; return; }
     hole.classList.remove('none');
-    const r = el.getBoundingClientRect(), pad = 6;
+    const r0 = el.getBoundingClientRect(), o = window.SHEMBED ? SHEMBED.rect() : null, r = o ? { top: r0.top - o.top, left: r0.left - o.left, width: r0.width, height: r0.height } : r0, pad = 6;   // SHEMBED: portālā bez iframe — fixed attiecībā pret rāmi
     const top = Math.max(4, r.top - pad), h = Math.min(r.height + pad * 2, H - 8);
     Object.assign(hole.style, { top: top + 'px', left: Math.max(4, r.left - pad) + 'px', width: Math.min(r.width + pad * 2, W - 8) + 'px', height: h + 'px' });
     let ty = top + h + 12;
